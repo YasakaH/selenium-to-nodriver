@@ -1,6 +1,6 @@
 # selenium-to-nodriver
 
-A small command-line checker that reads a Selenium (Python) script and prints a line-by-line migration report: the Selenium line, the [nodriver](https://github.com/ultrafunkamsterdam/nodriver) equivalent, and notes. It does not change your code.
+A small command-line checker that reads a Selenium or `undetected-chromedriver` (Python) script and prints a line-by-line migration report: the Selenium line, the [nodriver](https://github.com/ultrafunkamsterdam/nodriver) / [zendriver](https://github.com/cdpdriver/zendriver) equivalent, and notes. It does not change your code.
 
 No dependencies, only the Python standard library (Python 3.9 or newer). Your script is read locally and never uploaded anywhere.
 
@@ -226,3 +226,14 @@ python -m unittest discover -s tests -v
 ## License
 
 MIT
+
+
+## Works with nodriver and zendriver
+
+Because `zendriver` is an actively maintained fork of `nodriver`, every async pattern, CSS selector, and CDP call in the report applies to both libraries.
+
+## Further Reading
+
+- **Free 4-page sample (Authenticated Proxies in Chrome 157 & nodriver):** https://haniniverse74.gumroad.com/l/nodriver-free-sample?ref=github
+- **Python Browser Automation Cookbook (30 production recipes):** https://haniniverse74.gumroad.com/l/python-browser-automation-cookbook?ref=github
+- **Browser Automation Playbook (58 recipes + 5 case studies):** https://haniniverse74.gumroad.com/l/browser-automation-playbook?ref=github

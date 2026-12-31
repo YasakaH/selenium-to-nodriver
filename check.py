@@ -527,7 +527,11 @@ def render_text(findings, filename, selenium_found, n) -> str:
     lines.append("Before you start:")
     for s in structure_notes(n):
         lines.append(f"  - {s}")
-    lines += ["", "This is a migration guide, not an automatic conversion. Check the result against your own site."]
+    lines += [
+        "",
+        "This is a migration guide, not an automatic conversion. Check the result against your own site.",
+        "Works with nodriver and zendriver. Free authenticated-proxy sample: https://haniniverse74.gumroad.com/l/nodriver-free-sample?ref=pypi",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -544,7 +548,11 @@ def render_markdown(findings, filename, selenium_found, n) -> str:
     out += ["", "Before you start:", ""]
     for s in structure_notes(n):
         out.append(f"- {s}")
-    out += ["", "This is a migration guide, not an automatic conversion."]
+    out += [
+        "",
+        "This is a migration guide, not an automatic conversion. Works with nodriver and zendriver. "
+        "Free authenticated-proxy sample: https://haniniverse74.gumroad.com/l/nodriver-free-sample?ref=pypi",
+    ]
     return "\n".join(out) + "\n"
 
 

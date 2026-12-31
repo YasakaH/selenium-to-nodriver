@@ -119,3 +119,4 @@ Before you start:
   - `await tab.select(...)` and `await tab.find(...)` return None when nothing matches, so check the result before using it.
 
 This is a migration guide, not an automatic conversion. Check the result against your own site.
+Works with nodriver and zendriver. Free authenticated-proxy sample: https://haniniverse74.gumroad.com/l/nodriver-free-sample?ref=pypi

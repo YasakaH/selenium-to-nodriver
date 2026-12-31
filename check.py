@@ -18,7 +18,11 @@ import sys
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+
+SAMPLE = "https://haniniverse74.gumroad.com/l/nodriver-free-sample"
+COOKBOOK = "https://versatilesparks.qzz.io/books/cookbook/?ref=github"
+PLAYBOOK = "https://versatilesparks.qzz.io/books/playbook/?ref=github"
 
 
 @dataclass
@@ -304,9 +308,9 @@ class Reporter(ast.NodeVisitor):
                 if val and val.startswith("--headless"):
                     self.add(node, "await uc.start(headless=True)", "")
                 elif val and val.startswith("--user-data-dir="):
-                    self.add(node, f"await uc.start(user_data_dir={val.split('=', 1)[1]!r})", "One profile folder per browser running at the same time.")
+                    self.add(node, f"await uc.start(user_data_dir={val.split('=', 1)[1]!r})", "Simple rename. Profiles that lose logins or are shared between browsers: see Cookbook recipe 3, " + COOKBOOK, "review")
                 elif val and val.startswith("--proxy-server="):
-                    self.add(node, "await browser.create_context(url, proxy_server=...)", "For a proxy with username and password use create_context, e.g. proxy_server=\"http://USER:PASS@HOST:PORT\".", "review")
+                    self.add(node, "(proxy setting found)", "Chrome's --proxy-server flag has no place for a proxy username and password. The free sample shows nodriver's proxy login: " + SAMPLE + " . Proxy pools: see the Playbook, " + PLAYBOOK, "review")
                 elif val:
                     self.add(node, f"await uc.start(browser_args=[{val!r}])", "browser_args is a list of Chrome flags.")
                 else:
@@ -332,7 +336,7 @@ class Reporter(ast.NodeVisitor):
                 "save_screenshot": (f"await tab.save_screenshot({', '.join(src(a, self.text) for a in node.args) or ''})", "Saves a JPEG by default; pass format=\"png\" for PNG."),
                 "get_screenshot_as_file": (f"await tab.save_screenshot({', '.join(src(a, self.text) for a in node.args)})", "Saves a JPEG by default; pass format=\"png\" for PNG."),
                 "execute_script": (f"await tab.evaluate({src(node.args[0], self.text) if node.args else '...'})", "Runs JavaScript in the page. Objects come back in a nested form; use JSON.stringify in the script and json.loads in Python. Arguments to the script need manual rewriting.", "mapped" if len(node.args) <= 1 else "review"),
-                "implicitly_wait": ("(remove)", "nodriver waits inside select()/find() through their timeout argument."),
+                "implicitly_wait": ("(remove)", "nodriver waits inside select()/find() through their timeout argument. Waiting for the right page state: see Cookbook recipe 9, " + COOKBOOK),
                 "set_page_load_timeout": ("(remove)", "No direct equivalent; wait for the element you need with tab.select(selector, timeout=...).", "review"),
                 "back": ("await tab.back()", ""),
                 "forward": ("await tab.forward()", ""),
@@ -340,7 +344,7 @@ class Reporter(ast.NodeVisitor):
                 "maximize_window": ("await tab.maximize()", ""),
                 "minimize_window": ("await tab.minimize()", ""),
                 "set_window_size": (f"await tab.set_window_size({', '.join(src(a, self.text) for a in node.args)})", "Argument order differs: set_window_size(left=0, top=0, width=1280, height=1024).", "review"),
-                "get_cookies": ("await browser.cookies.get_all()", ""),
+                "get_cookies": ("await browser.cookies.get_all()", "Simple rename. Saving and reusing cookies between runs: see Cookbook recipes 20 and 21, " + COOKBOOK),
                 "delete_all_cookies": ("await browser.cookies.clear()", ""),
                 "add_cookie": ("await browser.cookies.set_all([...])", "Takes CDP CookieParam objects; needs manual rewriting.", "review"),
                 "get_cookie": ("await browser.cookies.get_all()", "Filter the returned list by cookie name.", "review"),
@@ -458,7 +462,42 @@ def analyse(text: str, filename: str = "<input>"):
         seen.add(key)
         out.append(f)
     selenium_found = bool(c.n.modules or c.n.symbols)
+    if selenium_found:
+        flagged = {f.line for f in out}
+        for f in scan_deeper_topics(text):
+            # skip lines that already carry the same pointer
+            topic_words = {"Browser profile": "recipe 3", "Proxy setup": "proxy", "Saved sessions": "recipe 2", "Retry logic": "recipe 10"}
+            marker = topic_words.get(f.notes.split(":")[0], "\x00")
+            same = [g for g in out if g.line == f.line and g.notes and (marker in g.notes or "Playbook" in g.notes and marker == "proxy")]
+            if not same:
+                out.append(f)
+        out.sort(key=lambda f: (f.line, f.end_col, f.col))
     return out, selenium_found, c.n
+
+
+DEEPER_TOPICS = [
+    ("proxy", "Proxy setup", "(proxy topic)", "Proxy handling in nodriver differs from Selenium. " + "The free sample shows nodriver's proxy login: " + SAMPLE + " . Proxy pools: see the Playbook, " + PLAYBOOK),
+    ("retry", "Retry logic", "(retry logic)", "Retries are a design topic, not a 1:1 rename. See Cookbook recipe 10, " + COOKBOOK),
+    ("backoff", "Retry logic", "(retry logic)", "Retries are a design topic, not a 1:1 rename. See Cookbook recipe 10, " + COOKBOOK),
+    ("session", "Saved sessions", "(session handling)", "Keeping a login between runs needs more than a rename. See Cookbook recipe 21, " + COOKBOOK),
+    ("user-data-dir", "Browser profile", "(profile handling)", "Profile folders can lose logins or clash when shared. See Cookbook recipe 3, " + COOKBOOK),
+    ("user_data_dir", "Browser profile", "(profile handling)", "Profile folders can lose logins or clash when shared. See Cookbook recipe 3, " + COOKBOOK),
+    ("undetected", "Stealth", "(stealth)", "Detection behaviour differs between tools. See Cookbook recipe 28, " + COOKBOOK),
+    ("stealth", "Stealth", "(stealth)", "Detection behaviour differs between tools. See Cookbook recipe 28, " + COOKBOOK),
+    ("docker", "Deployment", "(deployment)", "Running browsers in containers is a deployment topic. See the Playbook, " + PLAYBOOK),
+]
+
+
+def scan_deeper_topics(text: str):
+    """Flag lines that touch proxies, retries, sessions, profiles, stealth or deployment."""
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        low = line.lower()
+        for key, label, marker, note in DEEPER_TOPICS:
+            if key in low:
+                out.append(Finding(i, line.strip(), marker, label + ": " + note, "review"))
+                break
+    return out
 
 
 def structure_notes(n: Names) -> List[str]:

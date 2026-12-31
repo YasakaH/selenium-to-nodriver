@@ -35,7 +35,9 @@ cat my_script.py | python check.py -       # read from standard input
 - `driver.title`, `current_url`, `page_source`, `execute_script()`, screenshots, cookies
 - `switch_to`, frames, `ActionChains`, `Select` and `Keys` are marked for manual rewriting
 
-Lines it cannot map are marked `[manual]`, and lines that need a closer look are marked `[review]`. It is a migration guide, not an automatic conversion.
+Lines it cannot map are marked `[manual]`, and lines that need a closer look are marked `[review]`. It is a migration guide, not an automatic conversion, and it never rewrites your code.
+
+Simple 1:1 renames are shown directly, for example `driver.get()` to `await browser.get()` or `driver.quit()` to `browser.stop()`. Lines about proxies, retries, saved sessions, browser profiles, stealth or deployment are flagged with a one-line explanation and a pointer to the matching Cookbook recipe or the Playbook, instead of a full replacement.
 
 The nodriver equivalents were checked against nodriver 0.50.99.
 
@@ -115,8 +117,8 @@ Line 8: options.add_argument("--headless=new")
   nodriver: await uc.start(headless=True)
 
 Line 9: options.add_argument("--user-data-dir=./profiles/account-1")
-  nodriver: await uc.start(user_data_dir='./profiles/account-1')
-  notes:    One profile folder per browser running at the same time.
+  nodriver: await uc.start(user_data_dir='./profiles/account-1') [review]
+  notes:    Simple rename. Profiles that lose logins or are shared between browsers: see Cookbook recipe 3, https://versatilesparks.qzz.io/books/cookbook/?ref=github
 
 Line 11: driver = webdriver.Chrome(options=options)
   nodriver: await uc.start()
@@ -124,7 +126,7 @@ Line 11: driver = webdriver.Chrome(options=options)
 
 Line 12: driver.implicitly_wait(5)
   nodriver: (remove)
-  notes:    nodriver waits inside select()/find() through their timeout argument.
+  notes:    nodriver waits inside select()/find() through their timeout argument. Waiting for the right page state: see Cookbook recipe 9, https://versatilesparks.qzz.io/books/cookbook/?ref=github
 
 Line 13: driver.get("https://example.com/login")
   nodriver: tab = await browser.get("https://example.com/login")
@@ -187,6 +189,7 @@ Line 31: driver.save_screenshot("after-login.png")
 
 Line 32: cookies = driver.get_cookies()
   nodriver: await browser.cookies.get_all()
+  notes:    Simple rename. Saving and reusing cookies between runs: see Cookbook recipes 20 and 21, https://versatilesparks.qzz.io/books/cookbook/?ref=github
 
 Line 33: driver.switch_to.frame("details")
   nodriver: (check manually) [manual]
@@ -197,7 +200,7 @@ Line 34: driver.quit()
   notes:    stop() is synchronous (no await). Put it in a finally block.
 
 ------------------------------------------------------------
-29 Selenium lines found: 28 with a direct equivalent, 0 to review, 1 to rewrite manually.
+29 Selenium lines found: 27 with a direct equivalent, 1 to review, 1 to rewrite manually.
 
 Before you start:
   - nodriver is async. Put the browser steps in `async def main():`, add `await` to each nodriver call (except `browser.stop()`), and run it with `uc.loop().run_until_complete(main())`.

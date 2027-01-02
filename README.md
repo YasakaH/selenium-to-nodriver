@@ -6,7 +6,14 @@ No dependencies, only the Python standard library (Python 3.9 or newer). Your sc
 
 ## Run it
 
-Straight from GitHub, without installing anything permanently:
+Install from PyPI:
+
+```bash
+pip install selenium-to-nodriver
+selenium-to-nodriver my_script.py
+```
+
+Or straight from GitHub, without installing anything permanently:
 
 ```bash
 uvx --from git+https://github.com/YasakaH/selenium-to-nodriver selenium-to-nodriver my_script.py
